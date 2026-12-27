@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Poll — Band Song Voting</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container ballot-container">
+    <header class="page-header">
+      <div>
+        <h1>Create a Band Poll</h1>
+        <p class="subtitle">Paste a Spotify playlist URL → get a shareable voting link in seconds</p>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="btn btn-secondary" style="text-decoration:none">← Results Viewer</a>
+      </div>
+    </header>
+
+    <!-- 1. Backend Connection -->
+    <section class="card">
+      <div class="section-header">
+        <h2>1. Google Apps Script Backend</h2>
+        <span class="section-note">Saved automatically in your browser</span>
+      </div>
+      <div class="input-row">
+        <input
+          type="text"
+          id="api-url"
+          placeholder="Paste your Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)"
+        />
+        <button id="save-api-btn" class="btn btn-secondary">Save URL</button>
+      </div>
+      <details class="csv-fallback" style="margin-top:10px">
+        <summary>First-time setup (2 minutes, done once ever)</summary>
+        <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7">
+          <li>Create a new Google Sheet (e.g. <em>Band Song Voting Polls</em>) and set <strong>Share → Anyone with the link can view</strong>.</li>
+          <li>In that Sheet, open <strong>Extensions → Apps Script</strong>, paste the contents of <code>apps-script.gs</code>, and click Save.</li>
+          <li>Click <strong>Deploy → New deployment → Web app</strong>, set <em>Execute as: Me</em> and <em>Who has access: Anyone</em>, then Deploy.</li>
+          <li>Copy the Web App URL ending in <code>/exec</code> and paste it above.</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- 2. Pull Spotify Playlist -->
+    <section class="card">
+      <div class="section-header">
+        <h2>2. Songs</h2>
+        <span class="section-note">Auto-pull from Spotify or edit manually</span>
+      </div>
+      <div class="input-row">
+        <input
+          type="text"
+          id="spotify-url"
+          placeholder="Paste public Spotify playlist URL (https://open.spotify.com/playlist/...)"
+        />
+        <button id="pull-spotify-btn" class="btn btn-primary">Pull Tracks</button>
+      </div>
+
+      <div id="create-status" class="status-banner hidden" role="status"></div>
+
+      <div style="margin-top:16px">
+        <label for="poll-title" class="field-label">Poll Title</label>
+        <input
+          type="text"
+          id="poll-title"
+          class="text-input"
+          placeholder="e.g. Groove Portal — Winter 2027"
+        />
+      </div>
+
+      <div style="margin-top:14px">
+        <label class="checkbox-label">
+          <input type="checkbox" id="allow-veto" checked />
+          <span>Include ⛔ Veto button on ballot</span>
+        </label>
+        <div class="hint" style="margin-top:4px">
+          Good for smaller bands (4–5 pieces); you can also switch between Strict / Soft / Off on the Results page.
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <label for="tracks-text" class="field-label">
+          Track List (<span id="track-count">0</span> songs — one per line, <code>Song - Artist</code>)
+        </label>
+        <textarea
+          id="tracks-text"
+          class="text-input"
+          rows="10"
+          placeholder="Pull from Spotify above, or type/paste songs one per line:&#10;9 to 5 - Dolly Parton&#10;Uptown Funk - Mark Ronson"
+        ></textarea>
+      </div>
+
+      <div style="margin-top:16px">
+        <button id="create-poll-btn" class="btn btn-primary btn-lg">Create Poll &amp; Get Links</button>
+      </div>
+    </section>
+
+    <!-- 3. Created Links -->
+    <section id="created-panel" class="card hidden">
+      <div class="section-header">
+        <h2>Poll Ready!</h2>
+        <span class="section-note">Share the Voting Link with your band</span>
+      </div>
+
+      <div class="link-box">
+        <label class="field-label">Band Voting Link</label>
+        <div class="input-row">
+          <input type="text" id="out-vote-url" readonly />
+          <button id="copy-vote-btn" class="btn btn-primary">Copy Voting Link</button>
+        </div>
+      </div>
+
+      <div class="link-box" style="margin-top:14px">
+        <label class="field-label">Live Schulze Results Link</label>
+        <div class="input-row">
+          <input type="text" id="out-results-url" readonly />
+          <a id="open-results-btn" href="index.html" class="btn btn-secondary" style="text-decoration:none">Open Results</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="create.js"></script>
+</body>
+</html>

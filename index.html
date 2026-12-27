@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Band Song Voting — Schulze Results</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <h1 id="poll-title">Band Song Voting</h1>
+        <p class="subtitle">Ranked-choice consensus using the Schulze method</p>
+      </div>
+      <div class="header-actions no-print">
+        <a href="create.html" class="btn btn-secondary" style="text-decoration:none">+ New Poll</a>
+        <button id="copy-link-btn" class="btn btn-secondary" disabled>Copy Share Link</button>
+        <button id="print-btn" class="btn btn-secondary" disabled>Print / Save PDF</button>
+      </div>
+    </header>
+
+    <!-- Data Source & Controls -->
+    <section class="card controls-panel no-print">
+      <div class="input-row">
+        <label for="sheet-url" class="sr-only">Google Sheet URL</label>
+        <input
+          type="text"
+          id="sheet-url"
+          placeholder="Paste Google Sheets URL (shared as 'Anyone with the link can view')..."
+          autocomplete="off"
+        />
+        <button id="load-btn" class="btn btn-primary">Load Sheet</button>
+      </div>
+
+      <details class="csv-fallback">
+        <summary>Or paste CSV data directly (works even if the sheet is private)</summary>
+        <textarea
+          id="csv-input"
+          rows="4"
+          placeholder="Paste exported CSV rows here..."
+        ></textarea>
+        <button id="parse-csv-btn" class="btn btn-secondary btn-sm">Analyze Pasted CSV</button>
+      </details>
+
+      <div class="settings-row">
+        <div class="setting-group">
+          <label for="veto-mode">Veto Rule</label>
+          <select id="veto-mode">
+            <option value="soft">Soft (2+ removes, 1 flags ⚠️)</option>
+            <option value="strict">Strict (1+ removes)</option>
+            <option value="off">Off (treat as lowest rating)</option>
+          </select>
+        </div>
+
+        <div class="setting-group">
+          <label for="top-n-slider">
+            Top N Cutoff: <strong id="top-n-value">5</strong> songs
+          </label>
+          <input type="range" id="top-n-slider" min="1" max="20" value="5" />
+        </div>
+
+        <div class="setting-group checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="show-names" />
+            <span>Show Voter Names</span>
+          </label>
+          <span class="hint">Off = anonymous for sharing</span>
+        </div>
+      </div>
+
+      <div id="status-banner" class="status-banner hidden" role="status"></div>
+    </section>
+
+    <!-- Main Results (hidden until data is loaded) -->
+    <main id="results-root" class="hidden">
+      <!-- Summary Strip -->
+      <section class="stats-grid" id="stats-grid"></section>
+
+      <!-- Legend -->
+      <section class="legend-bar">
+        <span class="legend-title">Rating scale:</span>
+        <span class="legend-pill tier-6">🔥 Must Play</span>
+        <span class="legend-pill tier-5">Great</span>
+        <span class="legend-pill tier-4">Good</span>
+        <span class="legend-pill tier-3">Okay</span>
+        <span class="legend-pill tier-2">Meh</span>
+        <span class="legend-pill tier-veto">⛔ Veto</span>
+      </section>
+
+      <!-- 1. Ranked Setlist -->
+      <section class="card">
+        <div class="section-header">
+          <h2>Ranked Setlist</h2>
+          <span class="section-note" id="ranking-note">Sorted by Schulze pairwise wins</span>
+        </div>
+        <div class="table-wrap">
+          <table class="results-table" id="ranked-table">
+            <thead>
+              <tr>
+                <th class="col-rank">#</th>
+                <th class="col-song">Song</th>
+                <th class="col-dist">Vote Breakdown</th>
+                <th class="col-num" title="Number of other songs defeated in Schulze ranking">Wins</th>
+                <th class="col-num" title="Mean numeric score (2=Meh to 6=Must Play)">Avg</th>
+              </tr>
+            </thead>
+            <tbody id="ranked-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. Vetoed Songs -->
+      <section class="card hidden" id="vetoed-section">
+        <div class="section-header">
+          <h2>Removed by Veto</h2>
+          <span class="section-note" id="vetoed-note"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="results-table" id="vetoed-table">
+            <thead>
+              <tr>
+                <th class="col-song">Song</th>
+                <th class="col-dist">Vote Breakdown</th>
+                <th class="col-veto-info">Vetoes</th>
+              </tr>
+            </thead>
+            <tbody id="vetoed-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. Bandmate Fairness Check -->
+      <section class="card">
+        <div class="section-header">
+          <h2>Bandmate Fairness Check</h2>
+          <span class="section-note" id="fairness-note">How well the Top 5 represents each voter</span>
+        </div>
+        <div class="fairness-grid" id="fairness-grid"></div>
+      </section>
+
+      <!-- 4. Interactive Head-to-Head Matrix -->
+      <section class="card page-break-before">
+        <div class="section-header">
+          <h2>Head-to-Head Matchups</h2>
+          <span class="section-note">Row beats Column (net margin). Click any cell to inspect.</span>
+        </div>
+        <div class="matchup-inspector" id="matchup-inspector">
+          Click any cell in the matrix below to see the exact head-to-head vote split and Schulze path.
+        </div>
+        <div class="matrix-scroll">
+          <table class="matrix-table" id="matrix-table"></table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="schulze.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
