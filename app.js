@@ -16,7 +16,6 @@
   const vetoSelect = document.getElementById("veto-mode");
   const topNSlider = document.getElementById("top-n-slider");
   const topNValue = document.getElementById("top-n-value");
-  const showNamesCheckbox = document.getElementById("show-names");
   const statusBanner = document.getElementById("status-banner");
   const resultsRoot = document.getElementById("results-root");
   const copyLinkBtn = document.getElementById("copy-link-btn");
@@ -161,12 +160,11 @@
     selectedCell = null;
     currentResult = computeSchulze(currentParsed, { vetoMode: vetoSelect.value });
     const topN = Number(topNSlider.value);
-    const showNames = showNamesCheckbox.checked;
 
     renderStats(currentResult, topN);
-    renderRankedTable(currentResult, topN, showNames);
-    renderVetoedTable(currentResult, showNames);
-    renderFairness(currentResult, topN, showNames);
+    renderRankedTable(currentResult, topN);
+    renderVetoedTable(currentResult);
+    renderFairness(currentResult, topN);
     renderMatrix(currentResult);
   }
 
@@ -178,7 +176,7 @@
       <div class="stat-card">
         <div class="stat-label">Voters</div>
         <div class="stat-value">${res.voters.length}</div>
-        <div class="stat-sub">${showNamesCheckbox.checked ? escapeHtml(res.voters.join(", ")) : "Anonymous mode"}</div>
+        <div class="stat-sub">${escapeHtml(res.voters.join(", "))}</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Active Songs</div>
@@ -198,7 +196,7 @@
     `;
   }
 
-  function buildDistBar(song, voters, showNames) {
+  function buildDistBar(song, voters) {
     const { counts, votersByTier } = song;
     const total = Object.entries(counts)
       .filter(([k]) => k !== "missing")
@@ -210,7 +208,7 @@
       if (c === 0) return "";
       const pct = (c / total) * 100;
       const whoList = (votersByTier && votersByTier[tier.key] ? votersByTier[tier.key] : [])
-        .map((vIdx) => (showNames ? voters[vIdx] : `Voter ${vIdx + 1}`))
+        .map((vIdx) => voters[vIdx])
         .join(", ");
       const tipHeader = `${tier.label} (${c})`;
       return `<div class="dist-seg tier-${tier.key}" style="width:${pct.toFixed(1)}%" data-tip-title="${escapeHtml(tipHeader)}" data-tip-body="${escapeHtml(whoList)}">${c}</div>`;
@@ -219,7 +217,7 @@
     return `<div class="dist-bar">${segs}</div>`;
   }
 
-  function renderRankedTable(res, topN, showNames) {
+  function renderRankedTable(res, topN) {
     const rowsHtml = [];
     const cutoff = Math.min(topN, res.ranked.length);
 
@@ -235,7 +233,7 @@
       const belowClass = idx >= cutoff ? "below-cutoff" : "";
       let flagBadge = "";
       if (song.flagged) {
-        const who = showNames && song.vetoedBy.length ? ` (${escapeHtml(song.vetoedBy.join(", "))})` : "";
+        const who = song.vetoedBy.length ? ` (${escapeHtml(song.vetoedBy.join(", "))})` : "";
         flagBadge = `<span class="badge badge-warn">⚠️ 1 Veto${who}</span>`;
       }
 
@@ -246,7 +244,7 @@
             <div class="song-title">${escapeHtml(song.primary)}${flagBadge}</div>
             ${song.secondary ? `<div class="song-artist">${escapeHtml(song.secondary)}</div>` : ""}
           </td>
-          <td class="col-dist">${buildDistBar(song, res.voters, showNames)}</td>
+          <td class="col-dist">${buildDistBar(song, res.voters)}</td>
           <td class="col-num">${song.schulzeWins}</td>
           <td class="col-num">${song.avg.toFixed(2)}</td>
         </tr>
@@ -256,7 +254,7 @@
     rankedTbody.innerHTML = rowsHtml.join("");
   }
 
-  function renderVetoedTable(res, showNames) {
+  function renderVetoedTable(res) {
     if (res.vetoed.length === 0) {
       vetoedSection.classList.add("hidden");
       return;
@@ -270,16 +268,14 @@
 
     vetoedTbody.innerHTML = res.vetoed
       .map((song) => {
-        const vetoDetail = showNames
-          ? `${song.vetoCount} (${escapeHtml(song.vetoedBy.join(", "))})`
-          : `${song.vetoCount} veto${song.vetoCount === 1 ? "" : "es"}`;
+        const vetoDetail = `${song.vetoCount} (${escapeHtml(song.vetoedBy.join(", "))})`;
         return `
           <tr>
             <td>
               <div class="song-title">${escapeHtml(song.primary)}</div>
               ${song.secondary ? `<div class="song-artist">${escapeHtml(song.secondary)}</div>` : ""}
             </td>
-            <td class="col-dist">${buildDistBar(song, res.voters, showNames)}</td>
+            <td class="col-dist">${buildDistBar(song, res.voters)}</td>
             <td class="col-veto-info">${vetoDetail}</td>
           </tr>
         `;
@@ -287,18 +283,17 @@
       .join("");
   }
 
-  function renderFairness(res, topN, showNames) {
+  function renderFairness(res, topN) {
     const cutoff = Math.min(topN, res.ranked.length);
     fairnessNote.textContent = `How many of each voter's personal top-rated picks made the Top ${cutoff}`;
     const items = computeFairness(res, topN);
 
     fairnessGrid.innerHTML = items
       .map((item) => {
-        const displayName = showNames ? item.name : `Voter ${item.voterIndex + 1}`;
         const pct = item.totalTopTier > 0 ? Math.min(100, (item.inTopN / Math.min(item.totalTopTier, cutoff)) * 100) : 0;
         return `
           <div class="fairness-card">
-            <div class="fairness-name">${escapeHtml(displayName)}</div>
+            <div class="fairness-name">${escapeHtml(item.name)}</div>
             <div class="fairness-metric">
               <strong>${item.inTopN}</strong> of ${item.totalTopTier} ${item.tierLabel} picks in Top ${cutoff}
             </div>
@@ -432,7 +427,6 @@
     topNValue.textContent = topNSlider.value;
     renderAll();
   });
-  showNamesCheckbox.addEventListener("change", renderAll);
 
   matrixTable.addEventListener("click", (e) => {
     const cell = e.target.closest(".matrix-cell");
@@ -453,7 +447,6 @@
     }
     url.searchParams.set("veto", vetoSelect.value);
     url.searchParams.set("top", topNSlider.value);
-    url.searchParams.set("names", showNamesCheckbox.checked ? "1" : "0");
 
     try {
       await navigator.clipboard.writeText(url.toString());
@@ -514,9 +507,6 @@
   if (initialParams.get("top")) {
     topNSlider.value = initialParams.get("top");
     topNValue.textContent = topNSlider.value;
-  }
-  if (initialParams.get("names") === "1") {
-    showNamesCheckbox.checked = true;
   }
   if (initialParams.get("sheet")) {
     const sid = initialParams.get("sheet");
