@@ -14,12 +14,91 @@
   const copyVoteBtn = document.getElementById("copy-vote-btn");
   const outResultsUrl = document.getElementById("out-results-url");
   const openResultsBtn = document.getElementById("open-results-btn");
+  const pastPollsPanel = document.getElementById("past-polls-panel");
+  const pastPollsList = document.getElementById("past-polls-list");
+  const refreshPollsBtn = document.getElementById("refresh-polls-btn");
 
   // Keeps Spotify trackIds mapped by track label so previews survive manual edits
   const trackIdByLabel = new Map();
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function buildPollLinks(api, poll) {
+    const voteUrl = new URL("vote.html", window.location.href);
+    voteUrl.searchParams.set("api", api);
+    voteUrl.searchParams.set("poll", poll.pollId);
+
+    const resultsUrl = new URL("index.html", window.location.href);
+    resultsUrl.searchParams.set("sheet", poll.sheetId);
+    resultsUrl.searchParams.set("gid", poll.gid);
+    resultsUrl.searchParams.set("veto", poll.allowVeto ? "strict" : "off");
+
+    return { voteUrl: voteUrl.toString(), resultsUrl: resultsUrl.toString() };
+  }
+
+  async function loadPastPolls() {
+    const api = apiUrlInput.value.trim();
+    if (!api) return;
+    try {
+      const resp = await fetch(`${api}?action=listPolls`);
+      const data = await resp.json();
+      if (!data.ok || !Array.isArray(data.polls) || data.polls.length === 0) {
+        pastPollsPanel.classList.add("hidden");
+        return;
+      }
+
+      pastPollsList.innerHTML = data.polls
+        .map((p) => {
+          const { voteUrl, resultsUrl } = buildPollLinks(api, p);
+          const dateStr = p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "";
+          return `
+            <div class="past-poll-row">
+              <div>
+                <div class="song-title">${escapeHtml(p.title)}</div>
+                <div class="song-artist">${dateStr}${p.allowVeto ? " · Veto enabled" : " · No veto"}</div>
+              </div>
+              <div class="past-poll-actions">
+                <button type="button" class="btn btn-secondary btn-sm copy-past-btn" data-url="${escapeHtml(voteUrl)}">Copy Vote Link</button>
+                <a href="${escapeHtml(resultsUrl)}" class="btn btn-primary btn-sm" style="text-decoration:none">Results</a>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      pastPollsPanel.classList.remove("hidden");
+    } catch {
+      // Silently ignore if backend isn't reachable yet
+    }
+  }
+
+  pastPollsList.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".copy-past-btn");
+    if (!btn) return;
+    const url = btn.dataset.url;
+    try {
+      await navigator.clipboard.writeText(url);
+      const orig = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = orig), 1500);
+    } catch {
+      window.prompt("Copy this voting link:", url);
+    }
+  });
+
+  refreshPollsBtn.addEventListener("click", loadPastPolls);
+
   const savedApi = localStorage.getItem("bandVotingApiUrl") || "";
-  if (savedApi) apiUrlInput.value = savedApi;
+  if (savedApi) {
+    apiUrlInput.value = savedApi;
+    loadPastPolls();
+  }
 
   function showStatus(msg, type = "info") {
     statusEl.textContent = msg;
@@ -66,6 +145,7 @@
       return;
     }
     showStatus("Saved Apps Script URL in this browser.", "info");
+    loadPastPolls();
   });
 
   tracksTextarea.addEventListener("input", updateTrackCount);
@@ -158,6 +238,7 @@
       openResultsBtn.href = resultsUrl.toString();
       createdPanel.classList.remove("hidden");
       createdPanel.scrollIntoView({ behavior: "smooth" });
+      loadPastPolls();
     } catch (err) {
       showStatus(`Error creating poll: ${err.message}`, "error");
     } finally {

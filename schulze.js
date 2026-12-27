@@ -118,8 +118,8 @@
    * Each song: { full, primary, secondary, rawScores: [score|null per voter] }
    */
   function parseTableRows(rows) {
-    if (!rows || rows.length < 2) {
-      throw new Error("Sheet needs a header row and at least one response row.");
+    if (!rows || rows.length < 1) {
+      throw new Error("This sheet appears to be empty.");
     }
 
     const headers = rows[0].map((h) => String(h || "").trim());

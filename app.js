@@ -117,7 +117,6 @@
       const table = await fetchGvizJsonp(params.sheetId, params.gid);
       currentSheetParams = params;
       ingestParsed(parseGvizTable(table));
-      hideStatus();
     } catch (err) {
       showStatus(`${err.message} (You can also export as CSV and paste it below.)`, "error");
     }
@@ -125,6 +124,17 @@
 
   function ingestParsed(parsed) {
     currentParsed = parsed;
+    if (parsed.voters.length === 0) {
+      resultsRoot.classList.add("hidden");
+      printBtn.disabled = true;
+      copyLinkBtn.disabled = !currentSheetParams;
+      showStatus(
+        `No votes yet! (${parsed.songs.length} songs ready — once the first bandmate submits their ballot, refresh this page to see live rankings.)`,
+        "info"
+      );
+      return;
+    }
+
     const maxSongs = Math.max(1, currentParsed.songs.length);
     topNSlider.max = String(maxSongs);
     if (Number(topNSlider.value) > maxSongs) {
@@ -135,6 +145,7 @@
     resultsRoot.classList.remove("hidden");
     printBtn.disabled = false;
     copyLinkBtn.disabled = !currentSheetParams;
+    hideStatus();
   }
 
   function ingestCSV(csvText) {

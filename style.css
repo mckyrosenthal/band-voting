@@ -702,6 +702,29 @@ tr.below-cutoff {
   text-align: center;
 }
 
+.past-polls-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.past-poll-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.past-poll-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .dist-seg {
   cursor: pointer;
 }
