@@ -28,6 +28,8 @@
   const vetoedTbody = document.getElementById("vetoed-tbody");
   const fairnessNote = document.getElementById("fairness-note");
   const fairnessGrid = document.getElementById("fairness-grid");
+  const compareASelect = document.getElementById("compare-a");
+  const compareBSelect = document.getElementById("compare-b");
   const matchupInspector = document.getElementById("matchup-inspector");
   const matrixTable = document.getElementById("matrix-table");
 
@@ -314,7 +316,18 @@
     const n = songs.length;
     const maxMargin = Math.max(1, ...res.d.flat().map((v) => Math.max(0, v)));
 
-    let html = "<thead><tr><th></th>";
+    // Populate mobile-friendly 2-song comparator dropdowns
+    const optsHtml = songs
+      .map((s, idx) => `<option value="${idx}">#${idx + 1} ${escapeHtml(s.primary)}</option>`)
+      .join("");
+    compareASelect.innerHTML = optsHtml;
+    compareBSelect.innerHTML = optsHtml;
+    if (n >= 2) {
+      compareASelect.value = "0";
+      compareBSelect.value = "1";
+    }
+
+    let html = '<thead><tr><th class="corner-label">Row ↓ vs. Col →</th>';
     for (let j = 0; j < n; j++) {
       html += `<th class="col-label" title="${escapeHtml(songs[j].full)}">${j + 1}. ${escapeHtml(songs[j].primary)}</th>`;
     }
@@ -347,15 +360,22 @@
     html += "</tbody>";
     matrixTable.innerHTML = html;
 
-    matchupInspector.innerHTML =
-      "Click any cell in the matrix below to see the exact head-to-head vote split and Schulze path.";
+    if (n >= 2) {
+      const defaultCell = matrixTable.querySelector('.matrix-cell[data-i="0"][data-j="1"]');
+      inspectMatchup(0, 1, defaultCell);
+    } else {
+      matchupInspector.innerHTML =
+        "Pick two songs above or click any cell in the matrix below to see the exact head-to-head vote split and Schulze path.";
+    }
   }
 
   function inspectMatchup(i, j, cellEl) {
     if (!currentResult || i === j) return;
     if (selectedCell) selectedCell.classList.remove("selected");
-    selectedCell = cellEl;
-    selectedCell.classList.add("selected");
+    selectedCell = cellEl || matrixTable.querySelector(`.matrix-cell[data-i="${i}"][data-j="${j}"]`);
+    if (selectedCell) selectedCell.classList.add("selected");
+    compareASelect.value = String(i);
+    compareBSelect.value = String(j);
 
     const songs = currentResult.ranked;
     const a = songs[i];
@@ -433,6 +453,18 @@
     if (!cell || cell.classList.contains("diag")) return;
     inspectMatchup(Number(cell.dataset.i), Number(cell.dataset.j), cell);
   });
+
+  function onCompareDropdownChange() {
+    const i = Number(compareASelect.value);
+    const j = Number(compareBSelect.value);
+    if (i === j) {
+      matchupInspector.textContent = "Pick two different songs to compare them head-to-head.";
+      return;
+    }
+    inspectMatchup(i, j, null);
+  }
+  compareASelect.addEventListener("change", onCompareDropdownChange);
+  compareBSelect.addEventListener("change", onCompareDropdownChange);
 
   printBtn.addEventListener("click", () => window.print());
 
